@@ -1,5 +1,5 @@
 {
-  "total_trajectories": 16,
+  "total_trajectories": 17,
   "eligible_sft": 12,
   "train_sft_count": 10,
   "val_sft_count": 2,
