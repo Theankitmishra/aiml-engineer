@@ -1,10 +1,10 @@
 {
-  "total_trajectories": 18,
-  "eligible_sft": 13,
-  "train_sft_count": 11,
+  "total_trajectories": 19,
+  "eligible_sft": 14,
+  "train_sft_count": 12,
   "val_sft_count": 2,
   "dpo_pairs": 3,
   "ready_for_finetuning": false,
-  "recommendation": "Only 13/20 verified trajectories collected so far. Keep using frontier APIs + few-shot Trajectory RAG until >=20 verified trajectories accumulate before running LoRA weight fine-tuning.",
-  "output_dir": "/home/runner/work/aiml-engineer/aiml-engineer/training_data"
+  "recommendation": "Only 14/20 verified trajectories collected so far. Keep using frontier APIs + few-shot Trajectory RAG until >=20 verified trajectories accumulate before running LoRA weight fine-tuning.",
+  "output_dir": "/Users/ankitkumarmishra/Downloads/Github/training_data"
 }
