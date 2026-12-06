@@ -1,0 +1,37 @@
+name: Good First Issue
+description: Create a scoped, verifiable contributor issue
+labels: ["good first issue", "help wanted"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem & Context
+      description: What is missing or broken, and why does it matter?
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files to Touch
+      description: Exact file paths to inspect or modify.
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification Commands
+      description: Exact pytest / ruff commands that must pass.
+      value: |
+        ```bash
+        .venv/bin/pytest -q
+        .venv/bin/ruff check .
+        ```
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria
+      description: Checklist of concrete conditions for completion.
+    validations:
+      required: true

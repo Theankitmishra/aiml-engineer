@@ -1,0 +1,22 @@
+[
+  {
+    "title": "Tests: add unit tests for agent_tools/discover_github.py deduplication and PR filtering",
+    "labels": ["good first issue", "help wanted"],
+    "body": "## Problem & Context\n`agent_tools/discover_github.py` powers issue discovery, deduplication against `runs_log.jsonl`, and linked-PR filtering, but currently has no dedicated unit test module under `tests/`.\n\n## Files to Touch\n- Read: `agent_tools/discover_github.py`\n- Create: `tests/test_discover_github.py`\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q tests/test_discover_github.py\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Unit tests mock HTTP responses (no live GitHub API calls)\n- [ ] Covers deduplication against `runs_log.jsonl`\n- [ ] Covers filtering out issues with linked PRs or non-Python/GPU-only markers\n- [ ] `.venv/bin/pytest -q` and `.venv/bin/ruff check .` pass"
+  },
+  {
+    "title": "Discovery: filter out stale (>1 year) and multi-backend C++/FPGA issues in discover_github.py",
+    "labels": ["enhancement", "good first issue", "help wanted"],
+    "body": "## Problem & Context\nRecent autonomous runs picked very old or non-pure-Python hardware/C++ backend issues (e.g., `fastmachinelearning/hls4ml#394`), which cannot be cleanly verified on CPU-only runners.\n\n## Files to Touch\n- `agent_tools/discover_github.py`\n- `tests/test_discover_github.py`\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Add a configurable max-age filter (default 365 days) for discovered issues\n- [ ] Skip issues mentioning FPGA/HLS/Verilog/CUDA/ROCm hardware backends in title/body\n- [ ] Add unit tests verifying both filters\n- [ ] `.venv/bin/pytest -q` and `.venv/bin/ruff check .` pass"
+  },
+  {
+    "title": "Runner: make max_steps configurable via CLI and strengthen duplicate-read loop guard",
+    "labels": ["enhancement", "help wanted"],
+    "body": "## Problem & Context\nStandalone agent runs on smaller models (e.g., Qwen via Groq) frequently hit the default `max_steps=20` limit right after reproducing a bug, or spend multiple steps repeating identical `read_file`/`list_files` calls.\n\n## Files to Touch\n- `aiml_engineer/cli.py`\n- `aiml_engineer/runner.py`\n- `tests/test_runner_and_eval.py`\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q tests/test_runner_and_eval.py\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Expose `--max-steps` on `aiml-engineer run` with a sensible default (e.g. `30`)\n- [ ] Escalate duplicate read/search calls after 2 repeats with a concise actionable error\n- [ ] Add regression tests in `tests/test_runner_and_eval.py`\n- [ ] `.venv/bin/pytest -q` and `.venv/bin/ruff check .` pass"
+  },
+  {
+    "title": "Training: add dataset schema and train/val split integrity tests for export-data",
+    "labels": ["good first issue", "help wanted"],
+    "body": "## Problem & Context\nAs verified teacher trajectories approach the 20-trajectory threshold for LoRA fine-tuning, `aiml-engineer export-data` should have explicit tests ensuring exported SFT/DPO JSONL files have valid chat message schemas and zero leakage between train and validation splits.\n\n## Files to Touch\n- Read: `aiml_engineer/training.py` (or trajectory export module)\n- Edit: `tests/test_trajectory_and_training.py`\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q tests/test_trajectory_and_training.py\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Verify train and val SFT splits have disjoint `issue_key`s\n- [ ] Verify every exported SFT record has valid non-empty `messages` and `verification_passed=True`\n- [ ] Verify `summary.json` counts match exported JSONL line counts\n- [ ] `.venv/bin/pytest -q` and `.venv/bin/ruff check .` pass"
+  }
+]
