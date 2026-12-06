@@ -18,5 +18,25 @@
     "title": "Training: add dataset schema and train/val split integrity tests for export-data",
     "labels": ["good first issue", "help wanted"],
     "body": "## Problem & Context\nAs verified teacher trajectories approach the 20-trajectory threshold for LoRA fine-tuning, `aiml-engineer export-data` should have explicit tests ensuring exported SFT/DPO JSONL files have valid chat message schemas and zero leakage between train and validation splits.\n\n## Files to Touch\n- Read: `aiml_engineer/training.py` (or trajectory export module)\n- Edit: `tests/test_trajectory_and_training.py`\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q tests/test_trajectory_and_training.py\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Verify train and val SFT splits have disjoint `issue_key`s\n- [ ] Verify every exported SFT record has valid non-empty `messages` and `verification_passed=True`\n- [ ] Verify `summary.json` counts match exported JSONL line counts\n- [ ] `.venv/bin/pytest -q` and `.venv/bin/ruff check .` pass"
+  },
+  {
+    "title": "Docs: add CONTRIBUTING.md with local setup, test, lint, and PR conventions",
+    "labels": ["documentation", "good first issue", "help wanted"],
+    "body": "## Problem & Context\nThe repository currently has no `CONTRIBUTING.md`, making it harder for external contributors to set up `.venv`, run tests/ruff, and submit clean pull requests.\n\n## Files to Touch\n- Create: `CONTRIBUTING.md`\n- Optionally link from `README.md`\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Documents Python version, `.venv` setup, and editable install (`pip install -e \".[dev]\"`)\n- [ ] Documents running `.venv/bin/pytest -q` and `.venv/bin/ruff check .`\n- [ ] Explains claiming an issue first, signed-off commits (`git commit -s`), and PR checklist"
+  },
+  {
+    "title": "Eval: add Markdown and JSON comparison report output to eval_harness.py",
+    "labels": ["enhancement", "help wanted"],
+    "body": "## Problem & Context\nTo measure whether LoRA fine-tuning improves standalone Qwen pass@1 over the base model, `aiml-engineer eval` needs a structured comparison report (Markdown table + JSON summary) across runs.\n\n## Files to Touch\n- `aiml_engineer/eval_harness.py`\n- `aiml_engineer/cli.py`\n- `tests/test_runner_and_eval.py`\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q tests/test_runner_and_eval.py\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Emits a deterministic JSON summary (pass@1, repro rate, avg steps, failure reasons)\n- [ ] Renders a clean Markdown comparison table between two eval result files\n- [ ] Covered by unit tests in `tests/test_runner_and_eval.py`"
+  },
+  {
+    "title": "Training: add a Kaggle 2x T4 Qwen LoRA fine-tuning script for sft_train.jsonl and dpo_pairs.jsonl",
+    "labels": ["enhancement", "help wanted"],
+    "body": "## Problem & Context\nOnce 20+ verified teacher trajectories accumulate in `training_data/`, we need a reproducible QLoRA training script/notebook tuned for free Kaggle 2x T4 GPUs (32 GB VRAM) with checkpointing and 12-hour session guards.\n\n## Files to Touch\n- Read: `aiml_engineer/training/` and `training_data/summary.json`\n- Create: `aiml_engineer/training/kaggle_qlora.py` (or notebook)\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q tests/test_trajectory_and_training.py\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Loads `training_data/sft_train.jsonl` and `sft_val.jsonl` with 4-bit QLoRA defaults fitting on 2x T4\n- [ ] Supports optional DPO stage on `dpo_pairs.jsonl`\n- [ ] Saves LoRA adapter checkpoints safely before the 12-hour Kaggle timeout\n- [ ] Passes `ruff check .` and includes a dry-run/config validation test"
+  },
+  {
+    "title": "Tools: add timeout and output-truncation unit tests for aiml_engineer/tools.py",
+    "labels": ["good first issue", "help wanted"],
+    "body": "## Problem & Context\nSmall open models quickly hit context limits when `read_file`, `search_code`, or `run_tests` return unbounded output or hang on slow commands.\n\n## Files to Touch\n- Read: `aiml_engineer/tools.py`\n- Edit: `tests/test_providers_and_tools.py`\n\n## Verification Commands\n```bash\n.venv/bin/pytest -q tests/test_providers_and_tools.py\n.venv/bin/ruff check .\n```\n\n## Acceptance Criteria\n- [ ] Tests output truncation bounds on large files and noisy search/test outputs\n- [ ] Tests graceful timeout handling without crashing the runner loop\n- [ ] `.venv/bin/pytest -q` and `.venv/bin/ruff check .` pass"
   }
 ]
