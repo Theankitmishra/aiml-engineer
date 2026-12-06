@@ -1,9 +1,8 @@
 name: Daily AI/ML GitHub Engineer
 
 on:
-  schedule:
-    # ~9:13 AM Asia/Kolkata (UTC+5:30) == 03:43 UTC (off-minute avoids :00/:30 queue drops)
-    - cron: "43 3 * * *"
+  # Scheduled runs paused while Antigravity teacher trajectories are collected (>=20 verified SFT).
+  # Re-enable cron once the fine-tuned Qwen model is ready.
   workflow_dispatch:
     inputs:
       issue:
