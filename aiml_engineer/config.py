@@ -29,7 +29,7 @@ class AgentConfig:
     api_key: str | None = None
     base_url: str | None = None
     github_token: str | None = None
-    max_steps: int = 20
+    max_steps: int = 30
     max_review_rounds: int = 2
     min_stars: int = 50
     max_stars: int = 80000

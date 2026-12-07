@@ -26,7 +26,7 @@ def _build_config(args: argparse.Namespace) -> AgentConfig:
         provider=getattr(args, "provider", "gemini"),
         model=getattr(args, "model", "") or "",
         base_url=getattr(args, "base_url", None),
-        max_steps=getattr(args, "max_steps", 20),
+        max_steps=getattr(args, "max_steps", 30),
         dry_run=getattr(args, "dry_run", False),
         auto_pr=getattr(args, "auto_pr", False),
     )
@@ -286,7 +286,7 @@ def main(argv: list[str] | None = None) -> int:
     p_cmp.add_argument("--model", default="")
     p_cmp.add_argument("--base-url", default=None)
     p_cmp.add_argument("--adapter-path", default=None)
-    p_cmp.add_argument("--max-steps", type=int, default=20)
+    p_cmp.add_argument("--max-steps", type=int, default=30)
     p_cmp.add_argument("--auto-train", action="store_true")
     p_cmp.add_argument("--train-backend", default="mlx", choices=["mlx", "trl"])
     p_cmp.set_defaults(func=cmd_shadow_compare)
@@ -295,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--provider", default="gemini", choices=PROVIDER_CHOICES)
     p_run.add_argument("--model", default="")
     p_run.add_argument("--base-url", default=None)
-    p_run.add_argument("--max-steps", type=int, default=20)
+    p_run.add_argument("--max-steps", type=int, default=30)
     p_run.add_argument("--issue", default=None, help="Optional owner/repo#number target.")
     p_run.add_argument("--title", default="")
     p_run.add_argument("--body", default="")
@@ -312,7 +312,7 @@ def main(argv: list[str] | None = None) -> int:
     p_eval.add_argument("--model", default="")
     p_eval.add_argument("--base-url", default=None)
     p_eval.add_argument("--adapter-path", default=None)
-    p_eval.add_argument("--max-steps", type=int, default=20)
+    p_eval.add_argument("--max-steps", type=int, default=30)
     p_eval.set_defaults(func=cmd_eval)
 
     p_train = sub.add_parser("train", help="Run optional LoRA SFT or DPO fine-tuning.")

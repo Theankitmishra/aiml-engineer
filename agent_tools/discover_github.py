@@ -53,6 +53,17 @@ GPU_ONLY_HINTS = (
     "vllm-omni",
 )
 
+HARDWARE_BACKEND_HINTS = (
+    "fpga",
+    "hls",
+    "verilog",
+    "vivado",
+    "vitis",
+    "catapult",
+    "cuda",
+    "rocm",
+)
+
 NON_CODE_HINTS = (
     "report back",
     "field-report",
@@ -200,6 +211,7 @@ def _collect_eligible_candidate(
     min_stars: int,
     max_stars: int,
     cutoff: datetime,
+    issue_cutoff: datetime | None = None,
 ) -> tuple[dict[str, Any] | None, int, str | None]:
     """Validate an issue item and its repo metadata, returning (candidate, updated_lookups, warning)."""
     if item.get("pull_request"):
@@ -211,8 +223,18 @@ def _collect_eligible_candidate(
     if _is_non_code_issue(item):
         return None, repo_lookups, None
 
+    if issue_cutoff is not None:
+        issue_ts_str = item.get("updated_at") or item.get("created_at") or ""
+        if issue_ts_str:
+            try:
+                issue_ts = datetime.fromisoformat(issue_ts_str.replace("Z", "+00:00"))
+            except ValueError:
+                return None, repo_lookups, None
+            if issue_ts < issue_cutoff:
+                return None, repo_lookups, None
+
     text = f"{item.get('title', '')}\n{item.get('body') or ''}".lower()
-    if any(hint in text for hint in GPU_ONLY_HINTS):
+    if any(hint in text for hint in GPU_ONLY_HINTS + HARDWARE_BACKEND_HINTS):
         return None, repo_lookups, None
 
     issue_key = f"{repo_full}#{item['number']}"
@@ -276,9 +298,12 @@ def search_candidate_issues(
     max_stars: int,
     active_days: int,
     limit: int,
+    max_issue_age_days: int = 365,
 ) -> tuple[list[dict[str, Any]], str | None]:
     """Search GitHub for open AI/ML Python issues in active repositories."""
-    cutoff = datetime.now(timezone.utc) - timedelta(days=active_days)
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=active_days)
+    issue_cutoff = now - timedelta(days=max_issue_age_days) if max_issue_age_days > 0 else None
     repo_cache: dict[str, dict[str, Any]] = {}
     candidates: list[dict[str, Any]] = []
     seen_keys: set[str] = set()
@@ -319,6 +344,7 @@ def search_candidate_issues(
                 min_stars=min_stars,
                 max_stars=max_stars,
                 cutoff=cutoff,
+                issue_cutoff=issue_cutoff,
             )
             if repo_err:
                 warning = repo_err
@@ -389,6 +415,7 @@ def main() -> int:
     parser.add_argument("--min-stars", type=int, default=50)
     parser.add_argument("--max-stars", type=int, default=80000)
     parser.add_argument("--active-days", type=int, default=90)
+    parser.add_argument("--max-issue-age-days", type=int, default=365)
     parser.add_argument("--limit", type=int, default=5)
     args = parser.parse_args()
 
@@ -402,6 +429,7 @@ def main() -> int:
         max_stars=args.max_stars,
         active_days=args.active_days,
         limit=args.limit,
+        max_issue_age_days=args.max_issue_age_days,
     )
 
     payload: dict[str, Any] = {

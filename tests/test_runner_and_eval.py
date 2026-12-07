@@ -424,3 +424,132 @@ def test_discover_github_filters_non_code_and_falls_back_on_search_403(monkeypat
         else [],
     )
     assert discover_github.has_linked_pr("generative-computing/mellea-skills-compiler", 42, "tok") is True
+
+
+def test_discover_github_filters_stale_and_hardware_backend_issues(monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    from agent_tools import discover_github
+
+    now = datetime.now(timezone.utc)
+    fresh_iso = (now - timedelta(days=5)).isoformat().replace("+00:00", "Z")
+    stale_iso = (now - timedelta(days=450)).isoformat().replace("+00:00", "Z")
+
+    stale_issue = {
+        "number": 101,
+        "title": "Old bug from 2024",
+        "body": "Repro traceback",
+        "labels": [{"name": "bug"}],
+        "comments": 0,
+        "updated_at": stale_iso,
+        "html_url": "https://github.com/org/repo/issues/101",
+        "repository_url": "https://api.github.com/repos/org/repo",
+    }
+    fpga_issue = {
+        "number": 102,
+        "title": "keras tf layer Dot operation not supported?",
+        "body": "Fails in Vivado HLS FPGA backend",
+        "labels": [{"name": "bug"}],
+        "comments": 0,
+        "updated_at": fresh_iso,
+        "html_url": "https://github.com/org/repo/issues/102",
+        "repository_url": "https://api.github.com/repos/org/repo",
+    }
+    good_issue = {
+        "number": 103,
+        "title": "Pure Python bug",
+        "body": "Traceback in parser",
+        "labels": [{"name": "bug"}],
+        "comments": 0,
+        "updated_at": fresh_iso,
+        "html_url": "https://github.com/org/repo/issues/103",
+        "repository_url": "https://api.github.com/repos/org/repo",
+    }
+
+    def fake_get(url: str, token: str | None, max_retries: int = 2):
+        if "/search/issues" in url:
+            return {"items": [stale_issue, fpga_issue, good_issue]}
+        if url.endswith("/repos/org/repo"):
+            return {
+                "html_url": "https://github.com/org/repo",
+                "clone_url": "https://github.com/org/repo.git",
+                "default_branch": "main",
+                "stargazers_count": 100,
+                "language": "Python",
+                "topics": [],
+                "license": {"spdx_id": "MIT"},
+                "pushed_at": fresh_iso,
+            }
+        return []
+
+    monkeypatch.setattr(discover_github, "github_get", fake_get)
+    monkeypatch.setattr(discover_github.time, "sleep", lambda _s: None)
+
+    cands, _ = discover_github.search_candidate_issues(
+        token="tok",
+        attempted=set(),
+        min_stars=50,
+        max_stars=80000,
+        active_days=90,
+        limit=5,
+        max_issue_age_days=365,
+    )
+    assert [c["issue_number"] for c in cands] == [103]
+
+
+def test_default_max_steps_and_duplicate_read_blocking(tmp_path: Path, monkeypatch):
+    from aiml_engineer import cli
+    from aiml_engineer.config import AgentConfig
+    from aiml_engineer.providers import MockProvider
+
+    assert AgentConfig().max_steps == 30
+
+    seen_steps = {}
+
+    def fake_cmd_run(args):
+        seen_steps["max_steps"] = args.max_steps
+        return 0
+
+    monkeypatch.setattr(cli, "cmd_run", fake_cmd_run)
+    cli.main(["run", "--dry-run"])
+    assert seen_steps["max_steps"] == 30
+    cli.main(["run", "--dry-run", "--max-steps", "42"])
+    assert seen_steps["max_steps"] == 42
+
+    # Verify duplicate identical read_file calls are blocked on the 3rd repeat
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    (ws / "PLAYBOOK.md").write_text("# Playbook\n", encoding="utf-8")
+    repo_dir = ws / "repos" / "minicalc"
+    _init_mini_repo(repo_dir)
+    cfg = AgentConfig(workspace_dir=ws, provider="mock", max_steps=5)
+    issue = {
+        "issue_key": "dummy/repo#7",
+        "repo": "dummy/repo",
+        "repo_url": "https://github.com/dummy/repo",
+        "clone_url": str(repo_dir),
+        "issue_number": 7,
+        "issue_title": "Test duplicate read guard",
+        "issue_url": "https://github.com/dummy/repo/issues/7",
+        "body_excerpt": "Check loop guard",
+    }
+    read_action = json.dumps({"thought": "read", "tool": "read_file", "args": {"path": "calc.py"}})
+    finish_action = json.dumps({
+        "thought": "done",
+        "tool": "finish",
+        "args": {
+            "summary": "s",
+            "root_cause": "r",
+            "repro_test_command": "pytest",
+            "verification_command": "pytest",
+            "lessons_learned": [],
+        },
+    })
+    provider = MockProvider(cfg, [read_action, read_action, read_action, finish_action])
+    record = run_issue_loop(
+        config=cfg,
+        issue=issue,
+        repo_dir=repo_dir,
+        provider=provider,
+    )
+    assert any("Repeated identical read_file call (#3) blocked" in m["content"] for m in record.messages)

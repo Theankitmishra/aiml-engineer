@@ -361,7 +361,7 @@ def run_issue_loop(
     finish_payload: dict[str, Any] = {}
     last_test_output = ""
     action_history: list[str] = []
-    seen_readonly_calls: set[str] = set()
+    readonly_repeat_counts: dict[str, int] = {}
     has_edited = False
 
     for _step in range(config.max_steps):
@@ -401,26 +401,44 @@ def run_issue_loop(
             messages.append({"role": "user", "content": f"Invalid action format: {exc}"})
             continue
 
+        call_sig = f"{action.tool}({json.dumps(action.args, sort_keys=True, default=str)})"
+        is_readonly = action.tool in ("list_files", "read_file", "search_code", "git_status", "git_diff")
+        if is_readonly:
+            repeat_count = readonly_repeat_counts.get(call_sig, 0) + 1
+            readonly_repeat_counts[call_sig] = repeat_count
+            if repeat_count >= 3:
+                action_history.append(f"Step {_step + 1}: {call_sig} [blocked-repeat]")
+                prefix = f"[Step {_step + 1}/{config.max_steps}] "
+                messages.append(
+                    {
+                        "role": "user",
+                        "content": (
+                            f"{prefix}ERROR: Repeated identical {action.tool} call (#{repeat_count}) blocked. "
+                            "You already have this output in context; use write_file, edit_file, run_tests, or finish."
+                        ),
+                    }
+                )
+                continue
+        else:
+            repeat_count = 0
+
         result = toolkit.execute(action.tool, action.args)
         if action.tool == "run_tests" and not result.ok:
             repro_failed_before_fix = True
         if action.tool in ("write_file", "edit_file") and result.ok:
             has_edited = True
-            seen_readonly_calls.clear()
+            readonly_repeat_counts.clear()
 
-        call_sig = f"{action.tool}({json.dumps(action.args, sort_keys=True, default=str)})"
         action_history.append(f"Step {_step + 1}: {call_sig}")
 
         if not result.finished:
             prefix = f"[Step {_step + 1}/{config.max_steps}] "
             warning = ""
-            if action.tool in ("list_files", "read_file", "search_code", "git_status", "git_diff"):
-                if call_sig in seen_readonly_calls:
-                    warning = (
-                        "WARNING: Duplicate read/search call on identical arguments. "
-                        "Do NOT re-read the same lines; write a failing reproduction test or edit the code now.\n"
-                    )
-                seen_readonly_calls.add(call_sig)
+            if is_readonly and repeat_count == 2:
+                warning = (
+                    "WARNING: Duplicate read/search call on identical arguments. "
+                    "Do NOT re-read the same lines; write a failing reproduction test or edit the code now.\n"
+                )
             reminder = ""
             if _step + 1 >= config.max_steps // 2 and not has_edited:
                 reminder = (
