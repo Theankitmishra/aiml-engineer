@@ -1,10 +1,10 @@
 {
-  "total_trajectories": 26,
-  "eligible_sft": 19,
-  "train_sft_count": 16,
+  "total_trajectories": 27,
+  "eligible_sft": 20,
+  "train_sft_count": 17,
   "val_sft_count": 3,
   "dpo_pairs": 3,
-  "ready_for_finetuning": false,
-  "recommendation": "Only 19/20 verified trajectories collected so far. Keep using frontier APIs + few-shot Trajectory RAG until >=20 verified trajectories accumulate before running LoRA weight fine-tuning.",
+  "ready_for_finetuning": true,
+  "recommendation": "Ready for LoRA SFT (20 verified trajectories, 3 DPO pairs).",
   "output_dir": "/Users/ankitkumarmishra/Downloads/Github/training_data"
 }
